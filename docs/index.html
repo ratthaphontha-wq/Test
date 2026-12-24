@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickDesk — รีโมทคอมพิวเตอร์ผ่านเว็บ (PWA)</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <meta name="theme-color" content="#ef4444" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #ef4444;
+      --accent-dark: #dc2626;
+      --dark: #0f172a;
+      --green: #16a34a;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #92400e;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 38px; height: 38px; border-radius: 10px; }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 0.7rem; background: #fee2e2; color: #b91c1c; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+    .brand p { font-size: 0.78rem; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    button {
+      border: none; cursor: pointer; font-weight: 600; border-radius: 10px;
+      padding: 9px 15px; font-size: 0.88rem; transition: 0.15s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-dark { background: var(--dark); color: #fff; }
+    .btn-dark:hover { background: #1e293b; }
+    .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .btn-danger:hover { background: #fee2e2; }
+    .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
+
+    main { max-width: 1120px; margin: 24px auto; padding: 0 20px 48px; }
+    .banner {
+      background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber-text);
+      border-radius: 12px; padding: 12px 16px; margin-bottom: 18px; font-size: 0.86rem;
+      line-height: 1.5; display: none;
+    }
+    .banner.show { display: block; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px; margin-bottom: 22px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .card h2 { font-size: 1.05rem; margin-bottom: 4px; }
+    .card .sub { font-size: 0.84rem; color: var(--muted); }
+
+    .grid-form { display: grid; grid-template-columns: 1.5fr 1fr auto; gap: 12px; align-items: end; }
+    @media (max-width: 720px) { .grid-form { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+      font-size: 0.9rem; outline: none; background: #fff;
+    }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12); }
+
+    .save-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+    .save-row label { display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; font-weight: 500; }
+    .save-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); }
+    .save-row input[type="text"] { max-width: 300px; }
+
+    .hosts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    .host-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      background: #fff; transition: 0.15s; display: flex; flex-direction: column; gap: 12px;
+    }
+    .host-card:hover { border-color: #cbd5e1; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06); }
+    .host-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .host-title { font-weight: 700; font-size: 0.98rem; }
+    .host-addr { font-size: 0.8rem; color: var(--muted); word-break: break-all; margin-top: 2px; font-family: monospace; }
+    .status-pill {
+      font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 99px;
+      white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .status-online { background: #dcfce7; color: #15803d; }
+    .status-offline { background: #f1f5f9; color: #64748b; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .host-actions { display: flex; gap: 8px; margin-top: auto; }
+    .host-actions .btn-primary { flex: 1; justify-content: center; }
+
+    .empty-box {
+      text-align: center; padding: 40px 20px; border: 1.5px dashed #cbd5e1;
+      border-radius: 12px; color: var(--muted);
+    }
+
+    /* Remote Viewer Fullscreen Overlay */
+    #viewer {
+      position: fixed; inset: 0; background: #020617; z-index: 100;
+      display: none; flex-direction: column; color: #fff;
+    }
+    #viewer.active { display: flex; }
+    .viewer-bar {
+      background: #0f172a; border-bottom: 1px solid #1e293b;
+      padding: 8px 14px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .viewer-info { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; font-weight: 600; flex-wrap: wrap; }
+    .viewer-warn {
+      font-size: 0.72rem; background: #451a03; color: #fde68a; border: 1px solid #78350f;
+      padding: 2px 8px; border-radius: 99px; display: none;
+    }
+    .viewer-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .viewer-tools select, .viewer-tools input {
+      width: auto; padding: 5px 9px; font-size: 0.8rem; background: #1e293b;
+      color: #f8fafc; border: 1px solid #334155; border-radius: 8px;
+    }
+    .viewer-tools button {
+      padding: 6px 10px; font-size: 0.78rem; background: #1e293b;
+      color: #f8fafc; border: 1px solid #334155; border-radius: 8px;
+    }
+    .viewer-tools button:hover { background: #334155; }
+    .viewer-tools button.active-toggle { background: #16a34a; border-color: #16a34a; }
+    .viewer-tools button.btn-disconnect { background: #dc2626; border-color: #dc2626; }
+
+    .screen-stage {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; position: relative; background: #020617; user-select: none;
+    }
+    #remoteScreen {
+      max-width: 100%; max-height: 100%; width: auto; height: auto;
+      display: block; cursor: default; touch-action: none;
+      box-shadow: 0 0 30px rgba(0,0,0,0.6);
+    }
+    .viewer-footer {
+      background: #0f172a; border-top: 1px solid #1e293b;
+      padding: 7px 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .viewer-footer input {
+      flex: 1; min-width: 200px; padding: 6px 10px; font-size: 0.85rem;
+      background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 8px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 16px; max-width: 460px; width: 100%;
+      padding: 22px; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .modal h3 { margin-bottom: 14px; font-size: 1.05rem; }
+    .modal .field { margin-bottom: 12px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 10px; font-size: 0.86rem; z-index: 300;
+      display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.25); max-width: 420px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="./icon-192.png" alt="QuickDesk" />
+      <div>
+        <h1>QuickDesk <span class="badge">REAL REMOTE PWA</span></h1>
+        <p>ควบคุมหน้าจอ เมาส์ และคีย์บอร์ดคอมพิวเตอร์จริงแบบเรียลไทม์</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-outline" id="btnRefreshStatus">เช็คสถานะออนไลน์</button>
+      <button class="btn-primary" id="btnInstallPwa">ติดตั้งเป็นแอปลงเครื่อง</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="envBanner" class="banner"></div>
+
+    <!-- Quick Connect -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>เชื่อมต่อด่วน (Quick Connect)</h2>
+          <p class="sub">กรอกที่อยู่เครื่องปลายทาง (เช่น <code>192.168.1.50:8000</code> หรือ <code>https://xxx.trycloudflare.com</code>) และรหัส PIN</p>
+        </div>
+        <button class="btn-outline btn-sm" id="btnUseCurrentHost">ใส่ที่อยู่เครื่องนี้ (ทดสอบทันที)</button>
+      </div>
+
+      <div class="grid-form">
+        <div>
+          <label>ที่อยู่เครื่องปลายทาง (Host IP / URL)</label>
+          <input id="qcAddress" type="text" placeholder="เช่น localhost:8000 หรือ https://xxx.trycloudflare.com" />
+        </div>
+        <div>
+          <label>รหัส PIN ความปลอดภัย</label>
+          <input id="qcPin" type="password" placeholder="ค่าเริ่มต้น: 123456" value="123456" />
+        </div>
+        <button class="btn-dark" id="btnQuickConnect" style="height: 41px;">เชื่อมต่อทันที</button>
+      </div>
+
+      <div class="save-row">
+        <label>
+          <input type="checkbox" id="qcSaveCheck" checked />
+          บันทึกหน้าจอนี้ไว้เข้าภายหลัง
+        </label>
+        <input type="text" id="qcSaveName" placeholder="ตั้งชื่อหน้าจอ เช่น คอมทำงานออฟฟิศ, คอมหอพัก" />
+      </div>
+    </section>
+
+    <!-- Saved Hosts -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>หน้าจอที่บันทึกไว้ (<span id="savedCount">0</span>)</h2>
+          <p class="sub">กดเชื่อมต่อเครื่องที่บันทึกไว้ได้ทันทีโดยไม่ต้องกรอกที่อยู่และรหัสซ้ำ</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input id="searchInput" type="text" placeholder="ค้นหาชื่อหน้าจอหรือ IP..." style="width:220px; padding:8px 12px;" />
+          <button class="btn-primary" id="btnAddHost">+ บันทึกหน้าจอใหม่</button>
+        </div>
+      </div>
+
+      <div id="hostsContainer" class="hosts-grid"></div>
+      <div id="emptyState" class="empty-box" style="display:none;">
+        <p style="font-weight:600; color:#334155; margin-bottom:4px;">ยังไม่มีหน้าจอที่บันทึกไว้</p>
+        <p style="font-size:0.84rem;">กดปุ่ม <b>"+ บันทึกหน้าจอใหม่"</b> หรือเชื่อมต่อด่วนด้านบนเพื่อบันทึกเครื่องที่ใช้บ่อย</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Remote Desktop Viewer -->
+  <div id="viewer">
+    <div class="viewer-bar">
+      <div class="viewer-info">
+        <span id="connDot" style="width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+        <span id="viewerTitle">กำลังเชื่อมต่อ...</span>
+        <span id="viewerStats" style="font-size:0.76rem;color:#94a3b8;font-weight:500;">0 FPS</span>
+        <span id="adminWarn" class="viewer-warn" title="รัน start.bat แบบ Run as administrator หากต้องการคลิกหน้าต่าง UAC หรือ Task Manager">โหมดผู้ใช้ปกติ</span>
+      </div>
+      <div class="viewer-tools">
+        <select id="monitorSelect" title="เลือกหน้าจอ"></select>
+        <select id="qualitySelect" title="คุณภาพภาพ">
+          <option value="fast">ลื่นไหล (4G/เร็ว)</option>
+          <option value="balanced" selected>สมดุล (แนะนำ)</option>
+          <option value="hd">คมชัดสูง (Wi-Fi/LAN)</option>
+        </select>
+        <button id="btnToggleKb" class="active-toggle" title="เปิด/ปิดการส่งคีย์บอร์ด">คีย์บอร์ด: เปิด</button>
+        <button onclick="sendHotkey(['win'])">Win</button>
+        <button onclick="sendHotkey(['alt','tab'])">Alt+Tab</button>
+        <button onclick="sendHotkey(['ctrl','c'])">Ctrl+C</button>
+        <button onclick="sendHotkey(['ctrl','v'])">Ctrl+V</button>
+        <button onclick="sendHotkey(['ctrl','shift','esc'])">Task Mgr</button>
+        <button id="btnFullscreen">เต็มจอ</button>
+        <button id="btnDisconnect" class="btn-disconnect">ตัดการเชื่อมต่อ</button>
+      </div>
+    </div>
+
+    <div class="screen-stage" id="screenStage">
+      <img id="remoteScreen" alt="Remote Screen" draggable="false" />
+    </div>
+
+    <div class="viewer-footer">
+      <span style="font-size:0.8rem;color:#94a3b8;">พิมพ์ข้อความ/ภาษาไทย:</span>
+      <input id="thaiInput" type="text" placeholder="พิมพ์ข้อความภาษาไทยหรืออังกฤษที่นี่ แล้วกด Enter เพื่อส่งเข้าเครื่องปลายทาง..." />
+      <button class="btn-primary btn-sm" id="btnSendText">ส่งข้อความ</button>
+      <button class="btn-outline btn-sm" style="background:#1e293b;color:#fff;border-color:#334155;" id="btnSendTextEnter">ส่ง + Enter</button>
+    </div>
+  </div>
+
+  <!-- Add / Edit Host Modal -->
+  <div class="modal-backdrop" id="hostModal">
+    <div class="modal">
+      <h3 id="modalTitle">บันทึกหน้าจอใหม่</h3>
+      <input type="hidden" id="editHostId" />
+      <div class="field">
+        <label>ชื่อหน้าจอ (เช่น คอมหอพัก, PC ออฟฟิศ)</label>
+        <input id="mName" type="text" placeholder="ตั้งชื่อที่จำง่าย" />
+      </div>
+      <div class="field">
+        <label>ที่อยู่เครื่องปลายทาง (Host IP / URL)</label>
+        <input id="mAddress" type="text" placeholder="เช่น 192.168.1.50:8000 หรือ https://xxx.trycloudflare.com" />
+      </div>
+      <div class="field">
+        <label>รหัส PIN ความปลอดภัย</label>
+        <input id="mPin" type="password" placeholder="ค่าเริ่มต้น 123456" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" id="btnCancelModal">ยกเลิก</button>
+        <button class="btn-primary" id="btnSaveModal">บันทึกหน้าจอ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // --- Environment Check ---
+    const envBanner = document.getElementById('envBanner');
+    if (location.protocol === 'file:') {
+      envBanner.innerHTML = '<b>เปิดไฟล์ .html โดยตรงไม่ได้:</b> กรุณารัน <code>start.bat</code> บนเครื่อง Host แล้วเปิดผ่าน <code>http://localhost:8000</code> หรือเปิดผ่านลิงก์ GitHub Pages / Cloudflare Tunnel แทน';
+      envBanner.classList.add('show');
+    }
+
+    // --- PWA Service Worker & Install Prompt ---
+    let deferredPrompt = null;
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    document.getElementById('btnInstallPwa').addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') showToast('ติดตั้งแอป QuickDesk ลงเครื่องเรียบร้อยแล้ว!');
+        deferredPrompt = null;
+      } else {
+        alert(
+          'วิธีติดตั้งเป็นแอปลงเครื่อง:\n\n' +
+          '• บนคอมพิวเตอร์ (Chrome / Edge):\n' +
+          '  คลิกไอคอน "ติดตั้งแอป" ด้านขวาสุดของช่อง URL หรือเมนู (⋯) > แอป > ติดตั้งไซต์นี้เป็นแอป\n\n' +
+          '• บนมือถือ (Android / iOS):\n' +
+          '  กดปุ่มแชร์ / เมนูเบราว์เซอร์ > "เพิ่มไปยังหน้าจอหลัก (Add to Home Screen)"\n\n' +
+          'หมายเหตุ: ต้องเปิดผ่าน http://localhost:8000 หรือลิงก์ https:// (เช่น GitHub Pages หรือ Cloudflare Tunnel)'
+        );
+      }
+    });
+
+    // --- State & Storage ---
+    const STORAGE_KEY = 'quickdesk_real_hosts_v1';
+    let savedHosts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let hostStatuses = {};
+
+    function saveHostsToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedHosts));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.style.display = 'none', 4000);
+    }
+
+    function isPrivateOrLocalHost(hostPort) {
+      const host = hostPort.split('/')[0].split(':')[0].toLowerCase();
+      return (
+        host === 'localhost' ||
+        host === '127.0.0.1' ||
+        host.startsWith('192.168.') ||
+        host.startsWith('10.') ||
+        host.startsWith('100.') ||
+        /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+      );
+    }
+
+    function normalizeHttpBase(addr) {
+      let a = addr.trim().replace(/\/+$/, '');
+      if (a.startsWith('ws://')) return 'http://' + a.slice(5);
+      if (a.startsWith('wss://')) return 'https://' + a.slice(6);
+      if (a.startsWith('http://') || a.startsWith('https://')) return a;
+
+      // Smart default: local/LAN/Tailscale IPs or explicit ports use http://; public domains use https://
+      const hasPort = /:\d+$/.test(a.split('/')[0]);
+      const useHttp = isPrivateOrLocalHost(a) || hasPort;
+      return (useHttp ? 'http://' : 'https://') + a;
+    }
+
+    function isMixedContentBlocked(httpBase) {
+      if (location.protocol !== 'https:') return false;
+      if (!httpBase.startsWith('http://')) return false;
+      const host = httpBase.slice(7).split('/')[0].split(':')[0].toLowerCase();
+      // Browsers allow localhost/127.0.0.1 from https, but block LAN/Tailscale http://
+      return host !== 'localhost' && host !== '127.0.0.1';
+    }
+
+    function buildWsUrl(addr, pin, preset) {
+      const httpBase = normalizeHttpBase(addr);
+      const wsBase = httpBase.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:');
+      const p = QUALITY_PRESETS[preset] || QUALITY_PRESETS.balanced;
+      const qs = new URLSearchParams({ pin: pin || '', quality: p.quality, fps: p.fps, scale: p.scale, monitor: 1 });
+      return `${wsBase}/ws?${qs.toString()}`;
+    }
+
+    const QUALITY_PRESETS = {
+      fast:     { quality: 45, fps: 18, scale: 0.60 },
+      balanced: { quality: 65, fps: 16, scale: 0.78 },
+      hd:       { quality: 82, fps: 14, scale: 1.00 },
+    };
+
+    // --- Render Saved Hosts ---
+    function renderHosts() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = savedHosts.filter(h =>
+        h.name.toLowerCase().includes(q) || h.address.toLowerCase().includes(q)
+      );
+      document.getElementById('savedCount').textContent = savedHosts.length;
+      const container = document.getElementById('hostsContainer');
+      const empty = document.getElementById('emptyState');
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+      container.innerHTML = filtered.map(h => {
+        const online = hostStatuses[h.id] === true;
+        return `
+          <div class="host-card">
+            <div class="host-top">
+              <div>
+                <div class="host-title">${escapeHtml(h.name)}</div>
+                <div class="host-addr">${escapeHtml(h.address)}</div>
+              </div>
+              <span class="status-pill ${online ? 'status-online' : 'status-offline'}">
+                <span class="dot"></span>${online ? 'ออนไลน์' : 'ยังไม่เช็ค/ออฟไลน์'}
+              </span>
+            </div>
+            <div class="host-actions">
+              <button class="btn-primary btn-sm" onclick="connectHostById('${h.id}')">เชื่อมต่อ</button>
+              <button class="btn-outline btn-sm" onclick="openEditModal('${h.id}')">แก้ไข</button>
+              <button class="btn-danger btn-sm" onclick="deleteHost('${h.id}')">ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    async function checkAllStatuses() {
+      await Promise.all(savedHosts.map(async h => {
+        const base = normalizeHttpBase(h.address);
+        if (isMixedContentBlocked(base)) {
+          hostStatuses[h.id] = false;
+          return;
+        }
+        try {
+          const ctrl = new AbortController();
+          setTimeout(() => ctrl.abort(), 2500);
+          const res = await fetch(`${base}/api/info`, { signal: ctrl.signal });
+          hostStatuses[h.id] = res.ok;
+        } catch {
+          hostStatuses[h.id] = false;
+        }
+      }));
+      renderHosts();
+    }
+
+    // --- Modal Logic ---
+    const hostModal = document.getElementById('hostModal');
+    document.getElementById('btnAddHost').addEventListener('click', () => {
+      document.getElementById('modalTitle').textContent = 'บันทึกหน้าจอใหม่';
+      document.getElementById('editHostId').value = '';
+      document.getElementById('mName').value = '';
+      document.getElementById('mAddress').value = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? location.host : 'localhost:8000';
+      document.getElementById('mPin').value = '123456';
+      hostModal.classList.add('open');
+    });
+
+    window.openEditModal = (id) => {
+      const h = savedHosts.find(x => x.id === id);
+      if (!h) return;
+      document.getElementById('modalTitle').textContent = 'แก้ไขหน้าจอที่บันทึกไว้';
+      document.getElementById('editHostId').value = h.id;
+      document.getElementById('mName').value = h.name;
+      document.getElementById('mAddress').value = h.address;
+      document.getElementById('mPin').value = h.pin || '';
+      hostModal.classList.add('open');
+    };
+
+    document.getElementById('btnCancelModal').addEventListener('click', () => hostModal.classList.remove('open'));
+    document.getElementById('btnSaveModal').addEventListener('click', () => {
+      const id = document.getElementById('editHostId').value;
+      const name = document.getElementById('mName').value.trim();
+      const address = document.getElementById('mAddress').value.trim();
+      const pin = document.getElementById('mPin').value.trim();
+      if (!name || !address) return alert('กรุณากรอกชื่อหน้าจอและที่อยู่เครื่องปลายทางครับ');
+
+      if (id) {
+        const idx = savedHosts.findIndex(x => x.id === id);
+        if (idx >= 0) savedHosts[idx] = { ...savedHosts[idx], name, address, pin };
+      } else {
+        savedHosts.unshift({ id: 'h_' + Date.now(), name, address, pin });
+      }
+      saveHostsToStorage();
+      hostModal.classList.remove('open');
+      renderHosts();
+      checkAllStatuses();
+      showToast('บันทึกหน้าจอเรียบร้อยแล้ว');
+    });
+
+    window.deleteHost = (id) => {
+      if (!confirm('ต้องการลบหน้าจอที่บันทึกไว้นี้ใช่หรือไม่?')) return;
+      savedHosts = savedHosts.filter(x => x.id !== id);
+      saveHostsToStorage();
+      renderHosts();
+    };
+
+    // --- Quick Connect Actions ---
+    document.getElementById('btnUseCurrentHost').addEventListener('click', () => {
+      const isLocal = location.protocol !== 'file:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || isPrivateOrLocalHost(location.host));
+      document.getElementById('qcAddress').value = isLocal ? location.host : 'localhost:8000';
+      if (!document.getElementById('qcSaveName').value.trim()) {
+        document.getElementById('qcSaveName').value = 'คอมพิวเตอร์เครื่องนี้';
+      }
+    });
+
+    document.getElementById('btnQuickConnect').addEventListener('click', () => {
+      const address = document.getElementById('qcAddress').value.trim();
+      const pin = document.getElementById('qcPin').value.trim();
+      if (!address) return alert('กรุณากรอกที่อยู่เครื่องปลายทางก่อนครับ');
+
+      let label = address;
+      if (document.getElementById('qcSaveCheck').checked) {
+        const customName = document.getElementById('qcSaveName').value.trim() || address;
+        label = customName;
+        const exists = savedHosts.find(h => h.address === address);
+        if (exists) {
+          exists.name = customName;
+          exists.pin = pin;
+        } else {
+          savedHosts.unshift({ id: 'h_' + Date.now(), name: customName, address, pin });
+        }
+        saveHostsToStorage();
+        renderHosts();
+      }
+      connectToRemote(address, pin, label);
+    });
+
+    window.connectHostById = (id) => {
+      const h = savedHosts.find(x => x.id === id);
+      if (h) connectToRemote(h.address, h.pin, h.name);
+    };
+
+    document.getElementById('searchInput').addEventListener('input', renderHosts);
+    document.getElementById('btnRefreshStatus').addEventListener('click', () => {
+      checkAllStatuses();
+      showToast('กำลังตรวจสอบสถานะเครื่องที่บันทึกไว้...');
+    });
+
+    // --- Real-Time WebSocket Remote Control ---
+    let ws = null;
+    let lastBlobUrl = null;
+    let frameCount = 0;
+    let fpsInterval = null;
+    let keyboardEnabled = true;
+    let lastMoveSent = 0;
+    let activeMouseButton = null;
+
+    const viewerEl = document.getElementById('viewer');
+    const screenImg = document.getElementById('remoteScreen');
+    const monitorSelect = document.getElementById('monitorSelect');
+    const qualitySelect = document.getElementById('qualitySelect');
+    const adminWarnEl = document.getElementById('adminWarn');
+
+    function connectToRemote(address, pin, displayName) {
+      const httpBase = normalizeHttpBase(address);
+      if (isMixedContentBlocked(httpBase)) {
+        alert(
+          'เบราว์เซอร์บล็อกการเชื่อมต่อ (Mixed Content):\n\n' +
+          'หน้าเว็บนี้เปิดผ่าน HTTPS แต่เครื่องปลายทางเป็น HTTP (' + httpBase + ')\n\n' +
+          'วิธีแก้ไข:\n' +
+          '1) ถ้าอยู่ใน Wi-Fi / LAN / Tailscale เดียวกัน: เปิดหน้า ' + httpBase + ' ในเบราว์เซอร์โดยตรง\n' +
+          '2) ถ้าเชื่อมจากหน้า GitHub Pages (HTTPS): ให้รัน Cloudflare Tunnel บนเครื่อง Host แล้วใช้ลิงก์ https://xxx.trycloudflare.com'
+        );
+        return;
+      }
+
+      disconnectRemote();
+      const wsUrl = buildWsUrl(address, pin, qualitySelect.value);
+      document.getElementById('viewerTitle').textContent = `กำลังเชื่อมต่อ: ${displayName}...`;
+      adminWarnEl.style.display = 'none';
+      viewerEl.classList.add('active');
+
+      try {
+        ws = new WebSocket(wsUrl);
+        ws.binaryType = 'blob';
+      } catch (err) {
+        alert('ไม่สามารถเชื่อมต่อได้: ' + err.message);
+        disconnectRemote();
+        return;
+      }
+
+      frameCount = 0;
+      fpsInterval = setInterval(() => {
+        document.getElementById('viewerStats').textContent = `${frameCount} FPS`;
+        frameCount = 0;
+      }, 1000);
+
+      ws.onmessage = (event) => {
+        if (typeof event.data === 'string') {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'error') {
+            alert(msg.message || 'เชื่อมต่อไม่สำเร็จ');
+            disconnectRemote();
+          } else if (msg.type === 'init') {
+            document.getElementById('viewerTitle').textContent = `${displayName} (${msg.hostname})`;
+            adminWarnEl.style.display = msg.is_admin === false ? 'inline-block' : 'none';
+            monitorSelect.innerHTML = (msg.monitors || []).map(m =>
+              `<option value="${m.index}" ${m.index === msg.active_monitor ? 'selected' : ''}>${escapeHtml(m.label)}</option>`
+            ).join('');
+          }
+          return;
+        }
+        // Binary JPEG frame + send ACK for smooth backpressure (no lag buildup)
+        const url = URL.createObjectURL(event.data);
+        screenImg.onload = () => {
+          if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+          lastBlobUrl = url;
+          sendControl({ type: 'ack' });
+        };
+        screenImg.onerror = () => {
+          URL.revokeObjectURL(url);
+          sendControl({ type: 'ack' });
+        };
+        screenImg.src = url;
+        frameCount++;
+      };
+
+      ws.onerror = () => {
+        showToast('เชื่อมต่อไม่ได้ — ตรวจสอบว่าเปิด start.bat, พอร์ต 8000 (Firewall) และที่อยู่ถูกต้อง');
+      };
+
+      ws.onclose = (ev) => {
+        if (ev.code !== 1000 && viewerEl.classList.contains('active')) {
+          showToast('การเชื่อมต่อถูกตัด');
+          disconnectRemote();
+        }
+      };
+    }
+
+    function disconnectRemote() {
+      if (ws) {
+        try { ws.close(1000); } catch {}
+        ws = null;
+      }
+      activeMouseButton = null;
+      clearInterval(fpsInterval);
+      if (lastBlobUrl) {
+        URL.revokeObjectURL(lastBlobUrl);
+        lastBlobUrl = null;
+      }
+      screenImg.removeAttribute('src');
+      viewerEl.classList.remove('active');
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    }
+
+    function sendControl(payload) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(payload));
+      }
+    }
+
+    window.sendHotkey = (keys) => sendControl({ type: 'hotkey', keys });
+
+    // Quality & Monitor switches
+    qualitySelect.addEventListener('change', () => {
+      const p = QUALITY_PRESETS[qualitySelect.value];
+      if (p) sendControl({ type: 'config', ...p });
+    });
+    monitorSelect.addEventListener('change', () => {
+      sendControl({ type: 'config', monitor: parseInt(monitorSelect.value, 10) });
+    });
+
+    // Keyboard toggle
+    document.getElementById('btnToggleKb').addEventListener('click', (e) => {
+      keyboardEnabled = !keyboardEnabled;
+      e.target.textContent = keyboardEnabled ? 'คีย์บอร์ด: เปิด' : 'คีย์บอร์ด: ปิด';
+      e.target.classList.toggle('active-toggle', keyboardEnabled);
+    });
+
+    // Fullscreen & Disconnect
+    document.getElementById('btnFullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) viewerEl.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    });
+    document.getElementById('btnDisconnect').addEventListener('click', disconnectRemote);
+
+    // --- Mouse & Touch Coordinate Mapping ---
+    function getNormalizedCoords(clientX, clientY) {
+      const rect = screenImg.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      const x = (clientX - rect.left) / rect.width;
+      const y = (clientY - rect.top) / rect.height;
+      return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
+    }
+
+    function mapMouseButton(btn) {
+      return btn === 2 ? 'right' : btn === 1 ? 'middle' : 'left';
+    }
+
+    screenImg.addEventListener('contextmenu', e => e.preventDefault());
+
+    screenImg.addEventListener('mousemove', e => {
+      const now = performance.now();
+      if (now - lastMoveSent < 25) return;
+      lastMoveSent = now;
+      const pos = getNormalizedCoords(e.clientX, e.clientY);
+      if (pos) sendControl({ type: 'mousemove', ...pos });
+    });
+
+    screenImg.addEventListener('mousedown', e => {
+      e.preventDefault();
+      document.activeElement?.blur();
+      const pos = getNormalizedCoords(e.clientX, e.clientY);
+      const btn = mapMouseButton(e.button);
+      activeMouseButton = btn;
+      if (pos) sendControl({ type: 'mousedown', ...pos, button: btn });
+    });
+
+    window.addEventListener('mouseup', e => {
+      if (!activeMouseButton || !viewerEl.classList.contains('active')) return;
+      const pos = getNormalizedCoords(e.clientX, e.clientY);
+      const btn = activeMouseButton;
+      activeMouseButton = null;
+      if (pos) sendControl({ type: 'mouseup', ...pos, button: btn });
+    });
+
+    screenImg.addEventListener('wheel', e => {
+      e.preventDefault();
+      sendControl({ type: 'wheel', deltaY: e.deltaY });
+    }, { passive: false });
+
+    // Mobile Touch Support (Tap = Left Click, Drag = Move)
+    screenImg.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      const pos = getNormalizedCoords(t.clientX, t.clientY);
+      if (pos) sendControl({ type: 'mousedown', ...pos, button: 'left' });
+    }, { passive: false });
+
+    screenImg.addEventListener('touchmove', e => {
+      if (e.touches.length !== 1) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastMoveSent < 30) return;
+      lastMoveSent = now;
+      const t = e.touches[0];
+      const pos = getNormalizedCoords(t.clientX, t.clientY);
+      if (pos) sendControl({ type: 'mousemove', ...pos });
+    }, { passive: false });
+
+    screenImg.addEventListener('touchend', e => {
+      if (e.changedTouches.length !== 1) return;
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      const pos = getNormalizedCoords(t.clientX, t.clientY);
+      if (pos) sendControl({ type: 'mouseup', ...pos, button: 'left' });
+    }, { passive: false });
+
+    // --- Real Keyboard Capture ---
+    window.addEventListener('keydown', e => {
+      if (!viewerEl.classList.contains('active') || !keyboardEnabled) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      e.preventDefault();
+      sendControl({
+        type: 'keydown',
+        key: e.key,
+        ctrl: e.ctrlKey,
+        alt: e.altKey,
+        shift: e.shiftKey,
+        meta: e.metaKey,
+      });
+    });
+
+    // --- Thai / Bulk Text Sender ---
+    const thaiInput = document.getElementById('thaiInput');
+    function sendThaiText(withEnter) {
+      const txt = thaiInput.value;
+      if (!txt) return;
+      sendControl({ type: 'paste_text', text: txt, enter: withEnter });
+      thaiInput.value = '';
+    }
+    document.getElementById('btnSendText').addEventListener('click', () => sendThaiText(false));
+    document.getElementById('btnSendTextEnter').addEventListener('click', () => sendThaiText(true));
+    thaiInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendThaiText(true);
+      }
+    });
+
+    // Init
+    renderHosts();
+    checkAllStatuses();
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "host_name": "My-Windows-PC",
+  "pin": "CHANGE_THIS_PIN",
+  "port": 8000,
+  "ssl_cert": "",
+  "ssl_key": ""
+}
